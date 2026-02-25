@@ -19,7 +19,7 @@ app.add_middleware(
 def parse_ocr_text(text: str):
     results = []
     
-    month_match = re.search(r'Month[:\s]+([\d]{4}-[\d]{2})', text, re.IGNORECASE)
+    month_match = re.search(r'[\w]+[:\s]+(2\d{3}-\d{2})', text, re.IGNORECASE)
     month = month_match.group(1) if month_match else None
 
     lines = text.strip().split('\n')
