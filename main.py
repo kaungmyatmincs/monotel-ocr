@@ -18,26 +18,31 @@ app.add_middleware(
 
 def parse_ocr_text(text: str):
     results = []
-    
-    month_match = re.search(r'[\w]+[:\s]+(2\d{3}-\d{2})', text, re.IGNORECASE)
-    month = month_match.group(1) if month_match else None
+    current_month = None # Start with no month
 
     lines = text.strip().split('\n')
     for line in lines:
-        # Match lines that start with a room number (e.g. 101, 102)
-        row = re.match(r'^\s*(\d{2,4})\s+([\d]+)\s+([\d]+)\s+([\d]+)\s+([\d]+)', line)
-        if row:
+        # 1. Check if THIS line contains a date (YYYY-MM)
+        # This updates current_month whenever a new date header is found
+        date_match = re.search(r'(202\d-\d{2})', line)
+        if date_match:
+            current_month = date_match.group(1)
+
+        # 2. Match the meter data row
+        row = re.match(r'^\s*(\d{2,4})\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)', line)
+        
+        if row and current_month:
             results.append({
                 "room_number": row.group(1),
-                "month": month,
-                "elec_prev": int(row.group(2)),
-                "elec_curr": int(row.group(3)),
-                "water_prev": int(row.group(4)),
-                "water_curr": int(row.group(5)),
+                "month": current_month, # Uses the most recently found month
+                "elec_prev": float(row.group(2)),
+                "elec_curr": float(row.group(3)),
+                "water_prev": float(row.group(4)),
+                "water_curr": float(row.group(5)),
             })
 
     return results
-
+    
 @app.post("/ocr")
 async def ocr_image(file: UploadFile = File(...)):
     contents = await file.read()
